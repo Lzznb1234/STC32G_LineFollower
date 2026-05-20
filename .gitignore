@@ -1,0 +1,10 @@
+# Keil C251 构建产物
+模板工程/Listings/
+模板工程/Objects/
+
+# Keil 用户个人配置
+*.uvgui.*
+*.uvopt
+
+# Claude Code 内部目录
+.claude/

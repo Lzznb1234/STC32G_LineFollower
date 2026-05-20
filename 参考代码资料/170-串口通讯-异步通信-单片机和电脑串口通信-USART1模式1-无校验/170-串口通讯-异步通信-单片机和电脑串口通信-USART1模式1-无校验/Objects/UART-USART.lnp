@@ -1,0 +1,7 @@
+".\Objects\main.obj",
+".\Objects\Delay.obj" 
+TO ".\Objects\UART-USART" 
+PRINT(".\Listings\UART-USART.map") CASE 
+REMOVEUNUSED 
+CLASSES (EDATA (0x0-0xFFF), 
+HDATA (0x0-0xFFF)) 

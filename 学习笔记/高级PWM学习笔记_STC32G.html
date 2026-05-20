@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STC32G 高级PWM定时器 — 电赛循迹小车笔记</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #0d1117; color: #e6edf3;
+    line-height: 1.8; padding: 20px;
+  }
+  .container {
+    max-width: 900px; margin: 0 auto;
+    background: #161b22; border-radius: 12px;
+    border: 1px solid #30363d; padding: 36px 40px;
+  }
+
+  h1 { font-size: 26px; color: #58a6ff; margin-bottom: 6px; }
+  .subtitle { color: #8b949e; font-size: 14px; margin-bottom: 28px; }
+
+  h2 {
+    font-size: 20px; color: #f0883e;
+    margin: 30px 0 14px; padding-bottom: 6px;
+    border-bottom: 1px solid #30363d;
+  }
+  h3 { font-size: 16px; color: #79c0ff; margin: 20px 0 10px; }
+
+  p { margin: 8px 0; color: #e6edf3; }
+  strong { color: #f0e68c; }
+
+  table {
+    width: 100%; border-collapse: collapse; margin: 12px 0 16px;
+    font-size: 14px;
+  }
+  th {
+    background: #1f2937; color: #58a6ff; font-weight: 600;
+    padding: 8px 12px; text-align: left; border: 1px solid #30363d;
+  }
+  td {
+    padding: 7px 12px; border: 1px solid #30363d;
+  }
+  tr:nth-child(even) td { background: #0d1117; }
+
+  pre {
+    background: #0d1117; color: #e6edf3; border-radius: 8px;
+    padding: 14px 16px; font-size: 13px; line-height: 1.6;
+    overflow-x: auto; margin: 10px 0 16px;
+    border: 1px solid #30363d;
+    font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+  }
+  code {
+    font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+    font-size: 13px;
+  }
+  p code, li code {
+    background: #1f2937; color: #79c0ff; padding: 1px 6px;
+    border-radius: 4px; font-size: 13px;
+  }
+
+  /* 代码语法色 */
+  .kw { color: #ff7b72; }
+  .tp { color: #ffa657; }
+  .cm { color: #8b949e; font-style: italic; }
+  .s  { color: #a5d6ff; }
+  .n  { color: #e6edf3; }
+  .o  { color: #79c0ff; }
+  .m  { color: #79c0ff; }
+  .fn { color: #d2a8ff; }
+  .kt { color: #ffa657; }
+
+  ul, ol { margin: 6px 0 12px; padding-left: 22px; }
+  li { margin: 3px 0; color: #e6edf3; }
+
+  /* 框图/卡片 */
+  .diagram-box {
+    background: #0d1117; border: 1px solid #30363d; border-radius: 8px;
+    padding: 16px 20px; margin: 12px 0 16px;
+    font-family: "Courier New", monospace; font-size: 14px;
+    line-height: 1.5; color: #79c0ff;
+  }
+
+  .tip-box {
+    background: #0d2818; border-left: 4px solid #3fb950;
+    padding: 12px 16px; border-radius: 6px; margin: 12px 0 16px;
+    font-size: 14px;
+  }
+  .warn-box {
+    background: #2d1b00; border-left: 4px solid #d29922;
+    padding: 12px 16px; border-radius: 6px; margin: 12px 0 16px;
+    font-size: 14px;
+  }
+  .key-box {
+    background: #1c2333; border-left: 4px solid #58a6ff;
+    padding: 12px 16px; border-radius: 6px; margin: 12px 0 16px;
+    font-size: 14px;
+  }
+
+  .formula {
+    background: #0d1117; border: 1px solid #30363d; border-radius: 6px;
+    padding: 12px 20px; margin: 8px 0 14px;
+    font-size: 15px; font-weight: 600; color: #f0883e;
+    text-align: center;
+  }
+  .formula span { color: #79c0ff; }
+
+  .tag {
+    display: inline-block; padding: 1px 10px; border-radius: 10px;
+    font-size: 12px; font-weight: 600; margin-right: 4px;
+  }
+  .tag-orange { background: #2d1b00; color: #d29922; }
+  .tag-blue   { background: #0c2d6b; color: #58a6ff; }
+  .tag-green  { background: #0d2818; color: #3fb950; }
+  .tag-red    { background: #3d1111; color: #f85149; }
+
+  .toc { background: #0d1117; border-radius: 8px; padding: 16px 20px; margin-bottom: 24px; border: 1px solid #30363d; }
+  .toc a { color: #79c0ff; text-decoration: none; display: block; padding: 3px 0; font-size: 14px; }
+  .toc a:hover { text-decoration: underline; color: #58a6ff; }
+  .toc .toc-h2 { font-weight: 600; color: #f0883e; }
+  .toc .toc-h3 { padding-left: 20px; }
+
+  .flow-arrow { color: #8b949e; }
+
+  @media (max-width: 640px) {
+    .container { padding: 20px; }
+    body { padding: 10px; }
+    pre { font-size: 12px; padding: 10px; }
+    .diagram-box { font-size: 12px; padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>STC32G 16位高级PWM定时器</h1>
+<p class="subtitle">电赛循迹小车实战笔记 &nbsp;|&nbsp; 基于数据手册第26章 &nbsp;|&nbsp; 主频24MHz</p>
+
+<div class="toc">
+  <a href="#s1" class="toc-h2">一、高级PWM是什么</a>
+  <a href="#s2" class="toc-h2">二、三个核心寄存器</a>
+  <a href="#s2-1" class="toc-h3">2.1 PSC 预分频器</a>
+  <a href="#s2-2" class="toc-h3">2.2 ARR 自动重装值</a>
+  <a href="#s2-3" class="toc-h3">2.3 CCR 捕获/比较值</a>
+  <a href="#s3" class="toc-h2">三、PWM频率选多少</a>
+  <a href="#s4" class="toc-h2">四、初始化七步走</a>
+  <a href="#s5" class="toc-h2">五、运行时调占空比</a>
+  <a href="#s6" class="toc-h2">六、完整循迹小车框架</a>
+  <a href="#s7" class="toc-h2">七、编码器测速（T3/T4外部计数）</a>
+  <a href="#s8" class="toc-h2">八、踩坑记录</a>
+  <a href="#s9" class="toc-h2">九、寄存器速查</a>
+</div>
+
+<!-- ==================== 一 ==================== -->
+<h2 id="s1">一、高级PWM是什么</h2>
+
+<p>STC32G 有 <strong>两组</strong> 高级PWM定时器：<span class="tag tag-orange">PWMA</span> 和 <span class="tag tag-blue">PWMB</span>。</p>
+<p>它们跟 T0~T4 普通定时器的关系：</p>
+
+<table>
+<tr><th></th><th>普通定时器 T0~T4</th><th>高级PWM PWMA/PWMB</th></tr>
+<tr><td>做PWM</td><td>只能固定频率翻转IO（不可调占空比）</td><td><strong>频率+占空比都可调</strong></td></tr>
+<tr><td>通道数</td><td>1路输出/个</td><td>4通道/组</td></tr>
+<tr><td>分辨率</td><td>8位或16位</td><td><strong>16位</strong> (0~65535)</td></tr>
+<tr><td>编码器</td><td>不支持</td><td>支持正交编码器输入</td></tr>
+<tr><td>主要用途</td><td>定时中断、波特率</td><td><strong>电机PWM、编码器测速</strong></td></tr>
+</table>
+
+<div class="key-box">
+<strong>循迹小车中它们的角色：</strong><br>
+<span class="tag tag-orange">PWMA</span> 通道1 → 左轮PWM &nbsp;
+<span class="tag tag-orange">PWMA</span> 通道2 → 右轮PWM &nbsp;
+<span class="tag tag-blue">T0</span> → 1ms系统心跳 &nbsp;
+<span class="tag tag-blue">T1</span> → 串口波特率（调试）
+</div>
+
+<h3>PWMA vs PWMB</h3>
+<table>
+<tr><th></th><th>PWMA</th><th>PWMB</th></tr>
+<tr><td>通道</td><td>通道1~4</td><td>通道5~8</td></tr>
+<tr><td>互补+死区输出</td><td>支持（驱动H桥）</td><td>不支持（单端输出）</td></tr>
+<tr><td>编码器</td><td>支持</td><td>支持</td></tr>
+<tr><td>TB6612能用吗</td><td><strong>可以</strong>（单端模式）</td><td><strong>可以</strong></td></tr>
+</table>
+
+<div class="tip-box">
+<strong>注意：</strong>TB6612 是单端输入，用 PWMA 的普通 PWM 模式就行，不需要互补/死区功能。<br>
+互补+死区是给 H 桥（如 DRV8833、L298N）用的，防止上下管直通。
+</div>
+
+<!-- ==================== 二 ==================== -->
+<h2 id="s2">二、三个核心寄存器</h2>
+
+<p>高级PWM的所有功能，本质就是三个寄存器在配合：</p>
+
+<div class="diagram-box">
+  系统时钟 ──→ [ <span style="color:#f0883e">PSC</span> 预分频 ] ──→ [ <span style="color:#3fb950">CNT</span> 计数器 ] ──→ 与 [ <span style="color:#ff7b72">CCR</span> ] 比较 ──→ PWM输出<br>
+                              │<br>
+                              └── 溢出时从 [ <span style="color:#58a6ff">ARR</span> ] 重装
+</div>
+
+<h3 id="s2-1">2.1 PSC — 预分频器（决定计数速度）</h3>
+<p>把系统时钟降频，控制计数器走多快：</p>
+<div class="formula">f_CNT = f_SYS / (PSCR[15:0] + 1)</div>
+
+<table>
+<tr><th>PSCR值</th><th>24MHz下f_CNT</th><th>说明</th></tr>
+<tr><td>0</td><td>24 MHz</td><td>不分频，每个时钟加1</td></tr>
+<tr><td>23</td><td>1 MHz</td><td>24分频，每1us加1</td></tr>
+<tr><td>2399</td><td>10 kHz</td><td>2400分频，每0.1ms加1</td></tr>
+</table>
+
+<h3 id="s2-2">2.2 ARR — 自动重装值（决定周期/频率）</h3>
+<p>计数器CNT从0到ARR，溢出后重新从0开始：</p>
+<div class="formula">f_PWM = f_CNT / (ARR + 1) &nbsp;&nbsp;&nbsp;（边沿对齐模式）</div>
+
+<p><strong>频率计算示例（24MHz，不分频）：</strong></p>
+<table>
+<tr><th>ARR</th><th>PWM频率</th><th>适用场景</th></tr>
+<tr><td>1199</td><td><strong>20 kHz</strong></td><td><span class="tag tag-green">电机PWM甜点</span></td></tr>
+<tr><td>239</td><td>100 kHz</td><td>开关电源等高频</td></tr>
+<tr><td>23999</td><td>1 kHz</td><td>舵机控制</td></tr>
+<tr><td>65535</td><td>366 Hz</td><td>低频信号</td></tr>
+</table>
+
+<div class="key-box">
+<strong>循迹小车电机PWM推荐：</strong>20kHz (ARR=1199, PSC=0, 24MHz)<br>
+→ 频率太低会听到电机啸叫（人耳敏感区1~10kHz）<br>
+→ 频率太高开关损耗增大，TB6612发热
+</div>
+
+<h3 id="s2-3">2.3 CCR — 捕获/比较值（决定占空比）</h3>
+<p>PWM模式1：CNT &lt; CCR 时输出高电平，CNT &ge; CCR 时输出低电平：</p>
+<div class="formula">占空比 = CCR / (ARR + 1) &times; 100%</div>
+
+<p><strong>例：ARR=1199，20kHz</strong></p>
+<table>
+<tr><th>CCR</th><th>占空比</th><th>电机状态</th></tr>
+<tr><td>0</td><td>0%</td><td>停止</td></tr>
+<tr><td>300</td><td>25%</td><td>低速</td></tr>
+<tr><td>600</td><td>50%</td><td>中速</td></tr>
+<tr><td>900</td><td>75%</td><td>高速</td></tr>
+<tr><td>1199</td><td>100%</td><td>全速</td></tr>
+</table>
+
+<!-- ==================== 三 ==================== -->
+<h2 id="s3">三、PWM频率选多少</h2>
+
+<table>
+<tr><th>组件</th><th>推荐频率</th><th>说明</th></tr>
+<tr><td>直流电机（TB6612）</td><td><strong>10k~50kHz</strong></td><td>20kHz是甜点，无声且效率高</td></tr>
+<tr><td>舵机</td><td><strong>50Hz</strong></td><td>标准：20ms周期，0.5~2.5ms脉宽</td></tr>
+<tr><td>蜂鸣器</td><td>2~4kHz</td><td>人耳敏感频率</td></tr>
+<tr><td>LED呼吸灯</td><td>200~500Hz</td><td>肉眼无闪烁即可</td></tr>
+<tr><td>超声波触发</td><td>40kHz</td><td>HC-SR04发送端</td></tr>
+</table>
+
+<!-- ==================== 四 ==================== -->
+<h2 id="s4">四、初始化七步走（电赛模板）</h2>
+
+<p>下面是用 PWMA 驱动 TB6612 的完整步骤，<strong>24MHz，20kHz</strong>：</p>
+
+<pre><span class="cm">/* file: motor_pwm.c */</span>
+<span class="kw">void</span> <span class="fn">Motor_Init</span>(<span class="kt">void</span>)
+{
+    <span class="n">EAXFR</span> <span class="o">=</span> <span class="m">1</span>;   <span class="cm">// 第一步：开XFR（所有PWM寄存器都在扩展空间）</span>
+
+    <span class="cm">// ── 第二步：时基配置 ──</span>
+    <span class="n">PWMA_PSCRH</span> <span class="o">=</span> <span class="m">0</span>;                    <span class="cm">// 预分频=0 → f_CNT = 24MHz</span>
+    <span class="n">PWMA_PSCRL</span> <span class="o">=</span> <span class="m">0</span>;
+    <span class="n">PWMA_ARRH</span>  <span class="o">=</span> <span class="p">(</span><span class="m">1199</span> <span class="o">&gt;&gt;</span> <span class="m">8</span><span class="p">);</span>      <span class="cm">// ARR=1199 → 24M/1200 = 20kHz</span>
+    <span class="n">PWMA_ARRL</span>  <span class="o">=</span> <span class="p">(</span><span class="m">1199</span> <span class="o">&amp;</span> <span class="m">0xFF</span><span class="p">);</span>
+
+    <span class="cm">// ── 第三步：通道1（左轮）PWM模式1 ──</span>
+    <span class="n">PWMA_CCMR1</span> <span class="o">=</span> <span class="m">0x60</span>;                 <span class="cm">// OC1M=110(PWM1), OC1PE=1(预装载)</span>
+    <span class="n">PWMA_CCER1</span> <span class="o">|=</span> <span class="m">0x01</span>;                <span class="cm">// CC1E=1 使能输出</span>
+
+    <span class="cm">// ── 第四步：通道2（右轮）PWM模式1 ──</span>
+    <span class="n">PWMA_CCMR2</span> <span class="o">=</span> <span class="m">0x60</span>;                 <span class="cm">// 同上</span>
+    <span class="n">PWMA_CCER1</span> <span class="o">|=</span> <span class="m">0x04</span>;                <span class="cm">// CC2E=1</span>
+
+    <span class="cm">// ── 第五步：输出使能（容易忘！）──</span>
+    <span class="n">PWMA_BKR</span> <span class="o">|=</span> <span class="m">0x80</span>;                 <span class="cm">// MOE=1, 主输出使能</span>
+
+    <span class="cm">// ── 第六步：启动计数器 ──</span>
+    <span class="n">PWMA_CR1</span> <span class="o">|=</span> <span class="m">0x01</span>;                <span class="cm">// CEN=1</span>
+
+    <span class="cm">// ── 第七步：引脚映射 + 输出使能 ──</span>
+    <span class="n">PWMA_PS</span>  <span class="o">=</span> <span class="m">0x00</span>;                  <span class="cm">// PWM1P→P1.0, PWM2P→P1.2</span>
+    <span class="n">PWMA_ENO</span> <span class="o">|=</span> <span class="m">0x05</span>;                <span class="cm">// 使能P1.0+P1.2输出</span>
+}</pre>
+
+<div class="warn-box">
+<strong>最容易忘的两件事：</strong><br>
+1. <code>PWMA_BKR |= 0x80</code> — MOE 位，不开就没有波形输出！<br>
+2. <code>PWMA_ENO</code> — 光配了通道还不够，还要使能引脚输出
+</div>
+
+<!-- ==================== 五 ==================== -->
+<h2 id="s5">五、运行时调占空比（PID调速）</h2>
+
+<p>循迹小车核心就是实时调占空比，注意字节顺序：</p>
+
+<pre><span class="cm">// speed: -1000 ~ +1000, 负数=后退</span>
+<span class="kt">void</span> <span class="fn">Motor_SetSpeed_L</span>(<span class="kt">int16_t</span> <span class="n">speed</span>)
+{
+    <span class="kt">uint16_t</span> <span class="n">duty</span>;
+
+    <span class="k">if</span> (<span class="n">speed</span> <span class="o">&gt;</span> <span class="m">1000</span>)  <span class="n">speed</span> <span class="o">=</span> <span class="m">1000</span>;
+    <span class="k">if</span> (<span class="n">speed</span> <span class="o">&lt;</span> <span class="o">-</span><span class="m">1000</span>) <span class="n">speed</span> <span class="o">=</span> <span class="o">-</span><span class="m">1000</span>;
+
+    <span class="k">if</span> (<span class="n">speed</span> <span class="o">&gt;</span> <span class="m">0</span>)       <span class="p">{</span> <span class="n">L_IN1</span><span class="o">=</span><span class="m">1</span>; <span class="n">L_IN2</span><span class="o">=</span><span class="m">0</span>; <span class="n">duty</span> <span class="o">=</span> <span class="p">(</span><span class="kt">uint32_t</span><span class="p">)</span><span class="n">speed</span> <span class="o">*</span> <span class="m">1199</span> <span class="o">/</span> <span class="m">1000</span><span class="p">;</span> <span class="p">}</>
+    <span class="k">else if</span> (<span class="n">speed</span> <span class="o">&lt;</span> <span class="m">0</span>)  <span class="p">{</span> <span class="n">L_IN1</span><span class="o">=</span><span class="m">0</span>; <span class="n">L_IN2</span><span class="o">=</span><span class="m">1</span>; <span class="n">duty</span> <span class="o">=</span> <span class="p">(</span><span class="kt">uint32_t</span><span class="p">)(</span><span class="o">-</span><span class="n">speed</span><span class="p">)</span> <span class="o">*</span> <span class="m">1199</span> <span class="o">/</span> <span class="m">1000</span><span class="p">;</span> <span class="p">}</>
+    <span class="k">else</span>             <span class="p">{</span> <span class="n">L_IN1</span><span class="o">=</span><span class="m">1</span>; <span class="n">L_IN2</span><span class="o">=</span><span class="m">1</span>; <span class="n">duty</span> <span class="o">=</span> <span class="m">0</span><span class="p">;</span> <span class="p">}</>
+
+    <span class="cm">// 更新CCR：必须先写高字节，再写低字节！</span>
+    <span class="n">PWMA_CCR1H</span> <span class="o">=</span> <span class="p">(</span><span class="n">duty</span> <span class="o">&gt;&gt;</span> <span class="m">8</span><span class="p">)</span> <span class="o">&amp;</span> <span class="m">0xFF</span>;
+    <span class="n">PWMA_CCR1L</span> <span class="o">=</span> <span class="n">duty</span> <span class="o">&amp;</span> <span class="m">0xFF</span>;
+}</pre>
+
+<div class="tip-box">
+<strong>占空比更新要点：</strong><br>
+• 先写高字节（CCRxH），再写低字节（CCRxL）—— STC硬件会在低字节写入时同步加载16位值<br>
+• 如果反过来先写低字节，高字节还没改，中间会产生错误的占空比
+</div>
+
+<!-- ==================== 六 ==================== -->
+<h2 id="s6">六、完整循迹小车框架</h2>
+
+<pre><span class="cm">/* main.c — 循迹小车主程序框架 */</span>
+<span class="cp">#include</span> <span class="s">"stc32g.h"</span>
+
+<span class="cp">#define MAIN_Fosc  24000000UL</span>
+<span class="cp">#define BASE_SPEED 400</span>      <span class="cm">// 基础速度 0~1000</span>
+
+<span class="kt">int16_t</span> <span class="n">g_speed_L</span>, <span class="n">g_speed_R</span>;
+<span class="kt">uint8_t</span> <span class="n">g_flag_1ms</span> <span class="o">=</span> <span class="m">0</span>;
+
+<span class="cm">// ── T0 1ms中断（系统心跳）──</span>
+<span class="kt">void</span> <span class="n">T0_ISR</span>(<span class="kt">void</span>) <span class="kw">interrupt</span> <span class="m">1</span>
+{
+    <span class="n">g_flag_1ms</span> <span class="o">=</span> <span class="m">1</span>;
+}
+
+<span class="cm">// ── PID控制器 ──</span>
+<span class="kt">int16_t</span> <span class="fn">PID_Calc</span>(<span class="kt">int16_t</span> <span class="n">err</span>)
+{
+    <span class="kt">static</span> <span class="kt">int16_t</span> <span class="n">last_err</span> <span class="o">=</span> <span class="m">0</span>;
+    <span class="kt">static</span> <span class="kt">int32_t</span> <span class="n">integral</span> <span class="o">=</span> <span class="m">0</span>;
+    <span class="kt">int16_t</span> <span class="n">output</span>;
+
+    <span class="n">integral</span> <span class="o">+=</span> <span class="n">err</span>;
+    <span class="k">if</span> (<span class="n">integral</span> <span class="o">&gt;</span>  <span class="m">5000</span>) <span class="n">integral</span> <span class="o">=</span>  <span class="m">5000</span>;
+    <span class="k">if</span> (<span class="n">integral</span> <span class="o">&lt;</span> <span class="o">-</span><span class="m">5000</span>) <span class="n">integral</span> <span class="o">=</span> <span class="o">-</span><span class="m">5000</span>;
+
+    <span class="n">output</span> <span class="o">=</span> <span class="n">KP</span> <span class="o">*</span> <span class="n">err</span> <span class="o">+</span> <span class="n">KI</span> <span class="o">*</span> <span class="n">integral</span> <span class="o">+</span> <span class="n">KD</span> <span class="o">*</span> <span class="p">(</span><span class="n">err</span> <span class="o">-</span> <span class="n">last_err</span><span class="p">);</span>
+    <span class="n">last_err</span> <span class="o">=</span> <span class="n">err</span>;
+    <span class="k">return</span> <span class="n">output</span>;
+}
+
+<span class="cm">// ── 读取循迹传感器（返回偏差）──</span>
+<span class="kt">int16_t</span> <span class="fn">Read_Sensor</span>(<span class="kt">void</span>)
+{
+    <span class="cm">// 返回 -1000 ~ +1000</span>
+    <span class="cm">// 负值=偏左, 正值=偏右, 0=居中</span>
+}
+
+<span class="kt">void</span> <span class="fn">main</span>(<span class="kt">void</span>)
+{
+    <span class="n">EAXFR</span> <span class="o">=</span> <span class="m">1</span>; <span class="n">WTST</span> <span class="o">=</span> <span class="m">0</span>; <span class="n">CKCON</span> <span class="o">=</span> <span class="m">0</span>;
+    <span class="n">P0M1</span> <span class="o">=</span> <span class="m">0</span>; <span class="n">P0M0</span> <span class="o">=</span> <span class="m">0</span>;  <span class="cm">// 所有IO准双向</span>
+    <span class="cm">/* ...其他IO初始化... */</span>
+
+    <span class="n">Motor_Init</span><span class="p">();</span>      <span class="cm">// PWMA → TB6612</span>
+    <span class="n">Uart_Init</span><span class="p">();</span>       <span class="cm">// T1作波特率, 打印调试</span>
+
+    <span class="cm">// T0: 1ms中断</span>
+    <span class="n">TMOD</span> <span class="o">&amp;=</span> <span class="m">0xFC</span>;
+    <span class="n">T0x12</span> <span class="o">=</span> <span class="m">1</span>;
+    <span class="n">TH0</span> <span class="o">=</span> <span class="p">(</span><span class="m">65536</span> <span class="o">-</span> <span class="n">MAIN_Fosc</span><span class="o">/</span><span class="m">1000</span><span class="p">)</span> <span class="o">&gt;&gt;</span> <span class="m">8</span>;
+    <span class="n">TL0</span> <span class="o">=</span> <span class="p">(</span><span class="m">65536</span> <span class="o">-</span> <span class="n">MAIN_Fosc</span><span class="o">/</span><span class="m">1000</span><span class="p">);</span>
+    <span class="n">ET0</span> <span class="o">=</span> <span class="m">1</span>; <span class="n">TR0</span> <span class="o">=</span> <span class="m">1</span>;
+
+    <span class="n">EA</span> <span class="o">=</span> <span class="m">1</span>;
+
+    <span class="k">while</span> <span class="p">(</span><span class="m">1</span><span class="p">)</span>
+    {
+        <span class="k">if</span> <span class="p">(</span><span class="n">g_flag_1ms</span><span class="p">)</span>
+        {
+            <span class="n">g_flag_1ms</span> <span class="o">=</span> <span class="m">0</span>;
+
+            <span class="kt">int16_t</span> <span class="n">err</span> <span class="o">=</span> <span class="n">Read_Sensor</span><span class="p">();</span>          <span class="cm">// 读偏差</span>
+            <span class="kt">int16_t</span> <span class="n">pid</span> <span class="o">=</span> <span class="n">PID_Calc</span><span class="p">(</span><span class="n">err</span><span class="p">);</span>            <span class="cm">// PID计算</span>
+
+            <span class="n">g_speed_L</span> <span class="o">=</span> <span class="n">BASE_SPEED</span> <span class="o">+</span> <span class="n">pid</span>;       <span class="cm">// 差速转向</span>
+            <span class="n">g_speed_R</span> <span class="o">=</span> <span class="n">BASE_SPEED</span> <span class="o">-</span> <span class="n">pid</span>;
+
+            <span class="n">Motor_SetSpeed</span><span class="p">(</span><span class="n">g_speed_L</span><span class="p">,</span> <span class="n">g_speed_R</span><span class="p">);</span>  <span class="cm">// 实时更新PWMA占空比</span>
+        }
+    }
+}</pre>
+
+<!-- ==================== 七 ==================== -->
+<h2 id="s7">七、编码器测速（T3/T4 外部计数模式）</h2>
+
+<p>因为 <span class="tag tag-orange">PWMA</span> 已经用于电机 PWM 输出了，编码器用 <span class="tag tag-blue">T3/T4</span> 的外部计数模式，
+互不干扰。</p>
+
+<h3>工作原理</h3>
+<div class="diagram-box">
+  编码器脉冲 ──→ T3(P0.4) 或 T4(P0.6) ──→ 16位计数器 +1<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── 每100ms读取 → 速度值
+</div>
+
+<div class="tip-box">
+<strong>注意：</strong>T3/T4 外部计数模式只能计数 <strong>下降沿</strong> 脉冲，不能判断旋转方向。<br>
+如果编码器只有 A 相输出，这个方案足够。如果有 A+B 正交输出，可以用 PWMB 的编码器模式。
+</div>
+
+<h3>初始化代码</h3>
+<pre><span class="cm">// T4T3M = 0xCC</span>
+<span class="cm">//   B7 T4R=1  B6 T4_C/T=1  → T4启动, 外部计数</span>
+<span class="cm">//   B3 T3R=1  B2 T3_C/T=1  → T3启动, 外部计数</span>
+<span class="n">T4T3M</span> <span class="o">=</span> <span class="m">0xCC</span>;
+<span class="n">T3L</span> <span class="o">=</span> <span class="m">0</span>; <span class="n">T3H</span> <span class="o">=</span> <span class="m">0</span>;   <span class="cm">// 清零</span>
+<span class="n">T4L</span> <span class="o">=</span> <span class="m">0</span>; <span class="n">T4H</span> <span class="o">=</span> <span class="m">0</span>;</pre>
+
+<h3>读取速度</h3>
+<pre><span class="cm">// 每 100ms 调用一次</span>
+<span class="kt">void</span> <span class="fn">ReadEncoder</span>(<span class="kt">void</span>)
+{
+    <span class="cm">// 先读高字节，再读低字节</span>
+    <span class="n">left_pulse</span>  <span class="o">=</span> <span class="p">((</span><span class="kt">uint16_t</span><span class="p">)</span><span class="n">T3H</span> <span class="o">&lt;&lt;</span> <span class="m">8</span><span class="p">)</span> <span class="o">|</span> <span class="n">T3L</span>;
+    <span class="n">right_pulse</span> <span class="o">=</span> <span class="p">((</span><span class="kt">uint16_t</span><span class="p">)</span><span class="n">T4H</span> <span class="o">&lt;&lt;</span> <span class="m">8</span><span class="p">)</span> <span class="o">|</span> <span class="n">T4L</span>;
+
+    <span class="cm">// 清零计数器，准备下一轮</span>
+    <span class="n">T3L</span> <span class="o">=</span> <span class="m">0</span>; <span class="n">T3H</span> <span class="o">=</span> <span class="m">0</span>;
+    <span class="n">T4L</span> <span class="o">=</span> <span class="m">0</span>; <span class="n">T4H</span> <span class="o">=</span> <span class="m">0</span>;
+}</pre>
+
+<h3>编码器 + PWM + PID = 闭环控制</h3>
+<div class="diagram-box">
+  设定速度 ──→ [ PID ] ──→ PWMA/CCR ──→ TB6612 ──→ 电机 ──→ 轮子<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↑&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── 实际速度 ← T3/T4计数器 ← 编码器脉冲
+</div>
+
+<pre><span class="kt">int16_t</span> <span class="fn">Speed_PID</span>(<span class="kt">int16_t</span> <span class="n">target</span>, <span class="kt">int16_t</span> <span class="n">actual</span>)
+{
+    <span class="kt">int16_t</span> <span class="n">err</span> <span class="o">=</span> <span class="n">target</span> <span class="o">-</span> <span class="n">actual</span>;
+    <span class="cm">// ... 常规 PID 计算</span>
+}
+
+<span class="cm">// 100ms 控制循环</span>
+<span class="kt">void</span> <span class="fn">SpeedControlLoop</span>(<span class="kt">void</span>)
+{
+    <span class="n">Encoder_UpdateSpeed</span><span class="p">();</span>          <span class="cm">// 读取编码器</span>
+    <span class="kt">int16_t</span> <span class="n">pid_L</span> <span class="o">=</span> <span class="n">Speed_PID</span><span class="p">(</span><span class="n">target_L</span><span class="p">,</span> <span class="n">g_speed_L</span><span class="p">);</span>
+    <span class="kt">int16_t</span> <span class="n">pid_R</span> <span class="o">=</span> <span class="n">Speed_PID</span><span class="p">(</span><span class="n">target_R</span><span class="p">,</span> <span class="n">g_speed_R</span><span class="p">);</span>
+    <span class="n">Motor_SetSpeed</span><span class="p">(</span><span class="n">pid_L</span><span class="p">,</span> <span class="n">pid_R</span><span class="p">);</span>   <span class="cm">// 更新PWM占空比</span>
+}</pre>
+
+<h3>编码器脉冲 → 实际速度换算</h3>
+<div class="formula">轮子转一圈脉冲 = 编码器线数 &times; 减速比</div>
+<div class="formula">转速 (rpm) = (采样周期内脉冲数 / 轮子转一圈脉冲) &times; (60 / 采样秒数)</div>
+
+<p><strong>例：</strong>编码器 13 线，减速比 30:1，100ms 读到 650 个脉冲</p>
+<pre><span class="n">一圈脉冲</span> <span class="o">=</span> <span class="m">13</span> <span class="o">&times;</span> <span class="m">30</span> <span class="o">=</span> <span class="m">390</span>
+<span class="n">转速</span> <span class="o">=</span> <span class="m">650</span> <span class="o">/</span> <span class="m">390</span> <span class="o">&times;</span> <span class="p">(</span><span class="m">60</span> <span class="o">/</span> <span class="m">0.1</span><span class="p">)</span> <span class="o">=</span> <span class="m">1000</span> <span class="n">rpm</span></pre>
+
+<!-- ==================== 八 ==================== -->
+<h2 id="s8">八、踩坑记录（比赛前必看）</h2>
+
+<table>
+<tr><th>#</th><th>现象</th><th>原因</th><th>解决</th></tr>
+<tr><td>1</td><td>PWM没输出</td><td>忘了开MOE</td><td><code>PWMA_BKR |= 0x80</code></td></tr>
+<tr><td>2</td><td>PWM没输出</td><td>忘了配置PWMA_ENO</td><td><code>PWMA_ENO |= 0x05</code></td></tr>
+<tr><td>3</td><td>占空比乱跳</td><td>CCR高/低字节写反了</td><td>先写H，再写L</td></tr>
+<tr><td>4</td><td>频率不对</td><td>ARR公式忘了减1</td><td>ARR = 主频/目标频率 - 1</td></tr>
+<tr><td>5</td><td>运行时改了PSC没生效</td><td>新预分频值下次溢出才生效</td><td>软件置UG位强制更新</td></tr>
+<tr><td>6</td><td>电机只转不调速</td><td>TB6612方向脚没配置</td><td>检查IN1/IN2是否设对了</td></tr>
+<tr><td>7</td><td>改ARR/CCR没效果</td><td>ARPE=1但没等更新事件</td><td>预装载使能时，下个周期才生效</td></tr>
+</table>
+
+<div class="warn-box">
+<strong>赛前 Checklist：</strong><br>
+☐ MOE 开了吗？<code>PWMA_BKR</code><br>
+☐ 引脚输出使能了吗？<code>PWMA_ENO</code><br>
+☐ 引脚映射对吗？<code>PWMA_PS</code> 和封装对应<br>
+☐ 频率：24MHz 下 20kHz → ARR=1199<br>
+☐ 占空比更新顺序：先高字节，再低字节<br>
+☐ TB6612 方向控制设对了吗？
+</div>
+
+<!-- ==================== 九 ==================== -->
+<h2 id="s9">九、寄存器速查</h2>
+
+<h3>PWMA_CR1 — 控制寄存器1</h3>
+<table>
+<tr><th>位</th><th>名称</th><th>说明</th></tr>
+<tr><td>7</td><td>ARPE</td><td>1=ARR预装载使能（推荐），0=立即更新</td></tr>
+<tr><td>6:5</td><td>CMS</td><td>00=边沿对齐，01/10/11=中央对齐</td></tr>
+<tr><td>4</td><td>DIR</td><td>0=向上计数，1=向下计数（边沿对齐模式）</td></tr>
+<tr><td>0</td><td>CEN</td><td>1=使能计数器（启动PWM）</td></tr>
+</table>
+
+<h3>PWMA_BKR — 刹车寄存器</h3>
+<table>
+<tr><th>位</th><th>名称</th><th>说明</th></tr>
+<tr><td>7</td><td>MOE</td><td><strong>主输出使能！不开没波形！</strong></td></tr>
+<tr><td>6</td><td>AOE</td><td>自动输出使能（刹车后自动恢复）</td></tr>
+<tr><td>5:4</td><td>BKP</td><td>刹车输入极性</td></tr>
+<tr><td>3:0</td><td>BKA/BKB</td><td>刹车时输出状态</td></tr>
+</table>
+
+<h3>PWMA_CCMR1 — 通道1模式</h3>
+<table>
+<tr><th>位</th><th>名称</th><th>说明</th></tr>
+<tr><td>7:5</td><td>OC1M</td><td>110=PWM模式1（CNT&lt;CCR时高），111=PWM模式2</td></tr>
+<tr><td>3</td><td>OC1PE</td><td>1=CCR预装载使能，0=立即更新</td></tr>
+<tr><td>1:0</td><td>CC1S</td><td>00=输出，01/10/11=输入捕获</td></tr>
+</table>
+
+<h3>PWMA_CCER1 — 通道使能</h3>
+<table>
+<tr><th>位</th><th>名称</th><th>说明</th></tr>
+<tr><td>1</td><td>CC1P</td><td>0=高电平有效，1=低电平有效</td></tr>
+<tr><td>0</td><td>CC1E</td><td>1=使能通道1输出</td></tr>
+<tr><td>3</td><td>CC2P</td><td>同上</td></tr>
+<tr><td>2</td><td>CC2E</td><td>1=使能通道2输出</td></tr>
+</table>
+
+<h3>PWMA_PS — 引脚映射</h3>
+<table>
+<tr><th>值</th><th>PWM1P</th><th>PWM2P</th><th>PWM3P</th><th>PWM4P</th></tr>
+<tr><td>00</td><td>P1.0</td><td>P1.2</td><td>P1.4</td><td>P1.6</td></tr>
+<tr><td>01</td><td>P6.0</td><td>P6.2</td><td>P6.4</td><td>P6.6</td></tr>
+<tr><td>10</td><td>P2.0</td><td>P2.2</td><td>P2.4</td><td>P2.6</td></tr>
+</table>
+
+<h3>PWMA_ENO — 输出使能</h3>
+<table>
+<tr><th>位</th><th>名称</th><th>说明</th></tr>
+<tr><td>0</td><td>EN1P</td><td>使能 PWM1P 输出</td></tr>
+<tr><td>1</td><td>EN1N</td><td>使能 PWM1N 输出（互补端）</td></tr>
+<tr><td>2</td><td>EN2P</td><td>使能 PWM2P 输出</td></tr>
+<tr><td>3</td><td>EN2N</td><td>使能 PWM2N 输出（互补端）</td></tr>
+</table>
+
+<h3>T4T3M — DDH（编码器用）</h3>
+<table>
+<tr><th>位</th><th>名称</th><th>说明</th></tr>
+<tr><td>7</td><td>T4R</td><td>1=启动 T4</td></tr>
+<tr><td>6</td><td>T4_C/T</td><td>0=定时, 1=外部计数（编码器用）</td></tr>
+<tr><td>5</td><td>T4x12</td><td>0=12T, 1=1T（外部计数时忽略）</td></tr>
+<tr><td>3</td><td>T3R</td><td>1=启动 T3</td></tr>
+<tr><td>2</td><td>T3_C/T</td><td>0=定时, 1=外部计数（编码器用）</td></tr>
+<tr><td>1</td><td>T3x12</td><td>0=12T, 1=1T（外部计数时忽略）</td></tr>
+</table>
+
+<div class="key-box">
+<strong>编码器初始化一句话：</strong><br>
+<code>T4T3M = 0xCC;</code> → T3+T4 同时设为外部计数并启动
+</div>
+
+<div class="tip-box">
+<strong>初始化顺序总结（口诀）：</strong><br>
+PSC定节奏 → ARR定周期 → CCR定占空比 → CCMR设模式 → CCER使能 → BKR开输出 → CR1启动</div>
+
+<hr style="border-color:#30363d; margin:30px 0;">
+
+<p style="text-align:center; color:#8b949e; font-size:14px;">
+  比赛加油 🏎️<br>
+  有问题翻开这篇笔记，再不行看数据手册第26章
+</p>
+
+</div>
+</body>
+</html>

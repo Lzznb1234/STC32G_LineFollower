@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STC32G 定时器笔记</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #f0f2f5;
+    color: #333;
+    line-height: 1.8;
+    padding: 20px;
+  }
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.08);
+    padding: 40px;
+  }
+
+  h1 { font-size: 26px; color: #1a1a1a; border-left: 5px solid #2b7be4; padding-left: 15px; margin-bottom: 8px; }
+  .subtitle { color: #888; font-size: 14px; margin-bottom: 30px; padding-left: 20px; }
+
+  h2 {
+    font-size: 20px; color: #1a1a1a;
+    margin: 32px 0 14px; padding-bottom: 6px;
+    border-bottom: 2px solid #e8ecf1;
+  }
+  h3 { font-size: 16px; color: #2b7be4; margin: 20px 0 10px; }
+  h4 { font-size: 14px; color: #555; margin: 14px 0 6px; }
+
+  p { margin: 8px 0; }
+
+  table {
+    width: 100%; border-collapse: collapse; margin: 12px 0 18px;
+    font-size: 14px;
+  }
+  th {
+    background: #2b7be4; color: #fff; font-weight: 600;
+    padding: 8px 10px; text-align: left;
+  }
+  td {
+    padding: 7px 10px; border-bottom: 1px solid #e8ecf1;
+  }
+  tr:nth-child(even) td { background: #f8f9fb; }
+  tr:hover td { background: #eef3fc; }
+
+  pre {
+    background: #1e1e2e; color: #cdd6f4; border-radius: 8px;
+    padding: 14px 16px; font-size: 13px; line-height: 1.6;
+    overflow-x: auto; margin: 10px 0 16px;
+    font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+  }
+  code {
+    font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+    font-size: 13px;
+  }
+  p code, li code {
+    background: #eef3fc; color: #2b7be4; padding: 1px 6px;
+    border-radius: 4px; font-size: 13px;
+  }
+  /* 代码高亮精简版 */
+  .kw { color: #cba6f7; }
+  .tp { color: #89dceb; }
+  .cm { color: #6c7086; }
+  .s { color: #a6e3a1; }
+  .n { color: #cdd6f4; }
+  .o { color: #89b4fa; }
+  .m { color: #fab387; }
+
+  ul, ol { margin: 6px 0 12px; padding-left: 22px; }
+  li { margin: 3px 0; }
+
+  .tag {
+    display: inline-block; padding: 1px 10px; border-radius: 12px;
+    font-size: 12px; font-weight: 600; margin-right: 4px;
+  }
+  .tag-blue { background: #e0ebff; color: #2b7be4; }
+  .tag-green { background: #e4f5e8; color: #1b8a3d; }
+  .tag-orange { background: #fff0e0; color: #d9760f; }
+  .tag-red { background: #ffe8e8; color: #cc3333; }
+
+  .tip-box {
+    background: #f0f7ff; border-left: 4px solid #2b7be4;
+    padding: 12px 16px; border-radius: 6px; margin: 12px 0 16px;
+    font-size: 14px;
+  }
+  .warn-box {
+    background: #fff8e6; border-left: 4px solid #f0a020;
+    padding: 12px 16px; border-radius: 6px; margin: 12px 0 16px;
+    font-size: 14px;
+  }
+  .note-box {
+    background: #f0faf0; border-left: 4px solid #1b8a3d;
+    padding: 12px 16px; border-radius: 6px; margin: 12px 0 16px;
+    font-size: 14px;
+  }
+
+  .formula {
+    background: #f8f9fb; border: 1px solid #e0e4ea; border-radius: 6px;
+    padding: 10px 16px; margin: 8px 0 12px; font-size: 14px;
+    font-weight: 500; color: #1a1a1a;
+  }
+
+  .toc { background: #f8f9fb; border-radius: 8px; padding: 16px 20px; margin-bottom: 24px; }
+  .toc a { color: #2b7be4; text-decoration: none; display: block; padding: 3px 0; font-size: 14px; }
+  .toc a:hover { text-decoration: underline; }
+  .toc .toc-h2 { font-weight: 600; }
+  .toc .toc-h3 { padding-left: 18px; }
+
+  @media (max-width: 640px) {
+    .container { padding: 20px; }
+    body { padding: 10px; }
+    table { font-size: 13px; }
+    pre { font-size: 12px; padding: 10px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>STC32G 定时器/计数器 学习笔记</h1>
+<p class="subtitle">基于数据手册第 16 章整理 &nbsp;|&nbsp; 日常复习 + 循迹小车项目参考</p>
+
+<!-- ========== 目录 ========== -->
+<div class="toc">
+  <a href="#s1" class="toc-h2">一、总览：5 个定时器</a>
+  <a href="#s2" class="toc-h2">二、核心概念</a>
+  <a href="#s3" class="toc-h2">三、T0/T1 模式详解</a>
+  <a href="#s3-1" class="toc-h3">3.1 四种模式对比</a>
+  <a href="#s3-2" class="toc-h3">3.2 周期计算公式</a>
+  <a href="#s3-3" class="toc-h3">3.3 常用配置速查</a>
+  <a href="#s4" class="toc-h2">四、各定时器快速启动模板</a>
+  <a href="#s5" class="toc-h2">五、外部计数模式（测速）</a>
+  <a href="#s6" class="toc-h2">六、GATE 脉宽测量</a>
+  <a href="#s7" class="toc-h2">七、可编程时钟输出</a>
+  <a href="#s8" class="toc-h2">八、循迹小车应用指南</a>
+  <a href="#s9" class="toc-h2">九、寄存器速查</a>
+  <a href="#s10" class="toc-h2">十、常见问题</a>
+</div>
+
+<!-- ========== 一 ========== -->
+<h2 id="s1">一、总览：5 个定时器</h2>
+
+<table>
+<tr><th>定时器</th><th>模式</th><th>中断号</th><th>启动位</th><th>控制寄存器</th><th>计数寄存器</th></tr>
+<tr><td><b>T0</b></td><td>4 种 (0~3)</td><td>interrupt 1</td><td>TR0</td><td>TMOD</td><td>TH0, TL0</td></tr>
+<tr><td><b>T1</b></td><td>3 种 (0~2)</td><td>interrupt 3</td><td>TR1</td><td>TMOD</td><td>TH1, TL1</td></tr>
+<tr><td><b>T2</b></td><td>固定 16 位自动重载</td><td>interrupt 12</td><td>T2R</td><td>AUXR</td><td>T2H, T2L</td></tr>
+<tr><td><b>T3</b></td><td>固定 16 位自动重载</td><td>interrupt 19</td><td>T3R</td><td>T4T3M</td><td>T3H, T3L</td></tr>
+<tr><td><b>T4</b></td><td>固定 16 位自动重载</td><td>interrupt 20</td><td>T4R</td><td>T4T3M</td><td>T4H, T4L</td></tr>
+</table>
+
+<div class="note-box">
+<strong>循迹小车推荐分配：</strong>
+<span class="tag tag-blue">T0</span> 系统心跳 1ms &nbsp;
+<span class="tag tag-green">T1</span> 舵机/PWM &nbsp;
+<span class="tag tag-orange">T2</span> 串口调试 &nbsp;
+<span class="tag tag-blue">T3</span> 编码器测速 &nbsp;
+<span class="tag tag-blue">T4</span> 编码器测速
+</div>
+
+<!-- ========== 二 ========== -->
+<h2 id="s2">二、核心概念</h2>
+
+<h3>定时 vs 计数</h3>
+<table>
+<tr><th>模式</th><th>C/T 位</th><th>时钟源</th><th>用途</th></tr>
+<tr><td>定时</td><td>0</td><td>内部系统时钟</td><td>产生固定时间间隔</td></tr>
+<tr><td>计数</td><td>1</td><td>外部引脚脉冲</td><td>测速、外部事件计数</td></tr>
+</table>
+
+<h3>12T vs 1T</h3>
+<table>
+<tr><th>速率</th><th>说明</th><th>设置方式</th></tr>
+<tr><td>12T</td><td>每 12 个时钟加 1（传统 8051 兼容）</td><td>T0x12 = 0（默认）</td></tr>
+<tr><td>1T</td><td>每 1 个时钟加 1（速度快 12 倍）</td><td>T0x12 = 1</td></tr>
+</table>
+
+<h3>8 位预分频器（在 XFR 空间，需 EAXFR=1）</h3>
+<div class="formula">定时器时钟 = SYSclk &divide; (TMxPS + 1)</div>
+<table>
+<tr><th>定时器</th><th>寄存器</th><th>地址</th></tr>
+<tr><td>T0</td><td>TM0PS</td><td>7EFEA0H</td></tr>
+<tr><td>T1</td><td>TM1PS</td><td>7EFEA1H</td></tr>
+<tr><td>T2</td><td>TM2PS</td><td>7EFEA2H</td></tr>
+<tr><td>T3</td><td>TM3PS</td><td>7EFEA3H</td></tr>
+<tr><td>T4</td><td>TM4PS</td><td>7EFEA4H</td></tr>
+</table>
+
+<!-- ========== 三 ========== -->
+<h2 id="s3">三、T0/T1 模式详解</h2>
+
+<p><b>TMOD（89H）</b> 高 4 位控制 T1，低 4 位控制 T0：</p>
+<pre><span class="n">T1_GATE</span> <span class="o">|</span> <span class="n">T1_C/T</span> <span class="o">|</span> <span class="n">T1_M1</span> <span class="o">|</span> <span class="n">T1_M0</span> <span class="o">|</span> <span class="n">T0_GATE</span> <span class="o">|</span> <span class="n">T0_C/T</span> <span class="o">|</span> <span class="n">T0_M1</span> <span class="o">|</span> <span class="n">T0_M0</span></pre>
+
+<h3 id="s3-1">3.1 T0 四种模式</h3>
+<table>
+<tr><th>模式</th><th>TMOD[1:0]</th><th>说明</th><th>自动重载</th><th>适用场景</th></tr>
+<tr><td><b>0</b></td><td>00</td><td>16 位自动重装载</td><td>是</td><td><b>最常用，周期中断</b></td></tr>
+<tr><td>1</td><td>01</td><td>16 位不可重装载</td><td>否</td><td>需手动重装</td></tr>
+<tr><td>2</td><td>10</td><td>8 位自动重装载</td><td>是</td><td>短定时，省寄存器</td></tr>
+<tr><td>3</td><td>11</td><td>16 位自动重载<b>不可屏蔽中断</b></td><td>是</td><td>RTOS 节拍，优先级最高</td></tr>
+</table>
+
+<div class="warn-box">
+<strong>模式 3 注意：</strong>中断不受 EA 控制！一旦使能 ET0=1 就无法关闭（包括清 EA 和清 ET0 都无效），优先级最高，只能重启芯片关闭。
+</div>
+
+<h3 id="s3-2">3.2 周期计算公式（最重要）</h3>
+
+<div class="formula">1T 模式：周期 = (65536 - [TH0, TL0]) / (SYSclk / (TM0PS + 1))</div>
+<div class="formula">12T 模式：周期 = (65536 - [TH0, TL0]) / (SYSclk / (TM0PS + 1)) &times; 12</div>
+
+<p><b>逆推重装值：</b></p>
+<div class="formula">[TH0, TL0] = 65536 - 目标周期 &times; (SYSclk / (TM0PS + 1)) &nbsp;&nbsp;（1T 模式）</div>
+<div class="formula">[TH0, TL0] = 65536 - 目标周期 &times; SYSclk / (TM0PS + 1) / 12 &nbsp;&nbsp;（12T 模式）</div>
+
+<h3 id="s3-3">3.3 循迹小车常用配置速查</h3>
+
+<p><b>例 1：11.0592MHz / 12T / 定时 1ms</b></p>
+<pre><span class="cm">// 重装值 = 65536 - 0.001 &times; 11059200 / 12 = 65536 - 921.6 &asymp; 64614 = 0xFC66</span>
+TL0 <span class="o">=</span> <span class="m">0x66</span>;
+TH0 <span class="o">=</span> <span class="m">0xFC</span>;</pre>
+
+<p><b>例 2：11.0592MHz / 1T / 定时 1ms</b></p>
+<pre><span class="cm">// 重装值 = 65536 - 0.001 &times; 11059200 / 1 = 65536 - 11059.2 &asymp; 54477 = 0xD4CD</span>
+TL0 <span class="o">=</span> <span class="m">0xCD</span>;
+TH0 <span class="o">=</span> <span class="m">0xD4</span>;</pre>
+
+<p><b>例 3：24MHz / 12T / 定时 10ms</b></p>
+<pre><span class="cm">// 重装值 = 65536 - 0.01 &times; 24000000 / 12 = 65536 - 20000 = 45536 = 0xB1E0</span>
+TL0 <span class="o">=</span> <span class="m">0xE0</span>;
+TH0 <span class="o">=</span> <span class="m">0xB1</span>;</pre>
+
+<!-- ========== 四 ========== -->
+<h2 id="s4">四、各定时器快速启动模板</h2>
+
+<h3>T0 模式 0（16 位自动重载，最常用）</h3>
+<pre><span class="kw">void</span> <span class="n">TM0_Isr</span>() <span class="kw">interrupt</span> <span class="m">1</span>
+{
+    <span class="cm">// 定时器自动重载，无需手动赋值</span>
+    <span class="n">P10</span> <span class="o">=</span> <span class="o">!</span><span class="n">P10</span>;
+}
+
+<span class="kw">void</span> <span class="n">main</span>()
+{
+    <span class="n">EAXFR</span> <span class="o">=</span> <span class="m">1</span>;   <span class="cm">// 使能 XFR 访问</span>
+    <span class="n">WTST</span> <span class="o">=</span> <span class="m">0</span>;     <span class="cm">// CPU 最快速度</span>
+
+    <span class="n">TMOD</span> <span class="o">&amp;=</span> <span class="o">~</span><span class="m">0x03</span>;
+    <span class="n">TMOD</span> <span class="o">|=</span> <span class="m">0x00</span>;  <span class="cm">// 模式 0</span>
+
+    TL0 <span class="o">=</span> <span class="m">0x66</span>;   <span class="cm">// 重装值低 8 位</span>
+    TH0 <span class="o">=</span> <span class="m">0xFC</span>;   <span class="cm">// 重装值高 8 位</span>
+
+    <span class="n">TR0</span> <span class="o">=</span> <span class="m">1</span>;      <span class="cm">// 启动定时器</span>
+    <span class="n">ET0</span> <span class="o">=</span> <span class="m">1</span>;      <span class="cm">// 使能中断</span>
+    <span class="n">EA</span> <span class="o">=</span> <span class="m">1</span>;
+
+    <span class="k">while</span> (<span class="m">1</span>);
+}</pre>
+
+<details>
+<summary><b>T2 / T3 / T4 代码（点击展开）</b></summary>
+
+<h3>T2（固定 16 位自动重载）</h3>
+<pre><span class="kw">void</span> <span class="n">TM2_Isr</span>() <span class="kw">interrupt</span> <span class="m">12</span> { <span class="n">P10</span> <span class="o">=</span> <span class="o">!</span><span class="n">P10</span>; }
+
+<span class="kw">void</span> <span class="n">main</span>()
+{
+    <span class="n">EAXFR</span> <span class="o">=</span> <span class="m">1</span>; <span class="n">WTST</span> <span class="o">=</span> <span class="m">0</span>;
+    <span class="n">T2L</span> <span class="o">=</span> <span class="m">0x66</span>; <span class="n">T2H</span> <span class="o">=</span> <span class="m">0xFC</span>;
+    <span class="n">T2R</span> <span class="o">=</span> <span class="m">1</span>;     <span class="cm">// 启动</span>
+    <span class="n">ET2</span> <span class="o">=</span> <span class="m">1</span>;     <span class="cm">// 中断使能</span>
+    <span class="n">EA</span> <span class="o">=</span> <span class="m">1</span>;
+    <span class="k">while</span> (<span class="m">1</span>);
+}</pre>
+
+<h3>T3</h3>
+<pre><span class="kw">void</span> <span class="n">TM3_Isr</span>() <span class="kw">interrupt</span> <span class="m">19</span> { <span class="n">P10</span> <span class="o">=</span> <span class="o">!</span><span class="n">P10</span>; }
+
+<span class="n">T3L</span> <span class="o">=</span> <span class="m">0x66</span>; <span class="n">T3H</span> <span class="o">=</span> <span class="m">0xFC</span>;
+<span class="n">T4T3M</span> <span class="o">|=</span> <span class="m">0x08</span>;  <span class="cm">// T3R = 1</span>
+<span class="n">IE2</span> <span class="o">|=</span> <span class="m">0x20</span>;     <span class="cm">// ET3 = 1</span>
+<span class="n">EA</span> <span class="o">=</span> <span class="m">1</span>;</pre>
+
+<h3>T4</h3>
+<pre><span class="kw">void</span> <span class="n">TM4_Isr</span>() <span class="kw">interrupt</span> <span class="m">20</span> { <span class="n">P10</span> <span class="o">=</span> <span class="o">!</span><span class="n">P10</span>; }
+
+<span class="n">T4L</span> <span class="o">=</span> <span class="m">0x66</span>; <span class="n">T4H</span> <span class="o">=</span> <span class="m">0xFC</span>;
+<span class="n">T4T3M</span> <span class="o">|=</span> <span class="m">0x80</span>;  <span class="cm">// T4R = 1</span>
+<span class="n">IE2</span> <span class="o">|=</span> <span class="m">0x40</span>;     <span class="cm">// ET4 = 1</span>
+<span class="n">EA</span> <span class="o">=</span> <span class="m">1</span>;</pre>
+</details>
+
+<br>
+
+<!-- ========== 五 ========== -->
+<h2 id="s5">五、外部计数模式——编码器测速</h2>
+
+<p>配合循迹小车电机编码器，每转产生脉冲，测速算速度。</p>
+
+<pre><span class="n">TMOD</span> <span class="o">|=</span> <span class="m">0x04</span>;    <span class="cm">// T0_C/T = 1，外部计数</span>
+<span class="n">TL0</span> <span class="o">=</span> <span class="m">0xFF</span>;
+<span class="n">TH0</span> <span class="o">=</span> <span class="m">0xFF</span>;      <span class="cm">// 初值 0xFFFF，来一个脉冲即溢出</span>
+<span class="n">TR0</span> <span class="o">=</span> <span class="m">1</span>;
+<span class="n">ET0</span> <span class="o">=</span> <span class="m">1</span>;
+<span class="n">EA</span> <span class="o">=</span> <span class="m">1</span>;
+
+<span class="kt">volatile</span> <span class="kt">uint16_t</span> <span class="n">encoder_count</span> <span class="o">=</span> <span class="m">0</span>;
+
+<span class="kw">void</span> <span class="n">TM0_Isr</span>() <span class="kw">interrupt</span> <span class="m">1</span>
+{
+    <span class="n">encoder_count</span><span class="o">++</span>;  <span class="cm">// 每个下降沿 +1</span>
+}</pre>
+
+<div class="tip-box">
+<strong>测速思路：</strong>每固定时间（如 100ms）读取 encoder_count，然后清零。<br>
+速度 = (脉冲数 &times; 轮子周长) / (编码器线数 &times; 时间)
+</div>
+
+<!-- ========== 六 ========== -->
+<h2 id="s6">六、GATE 脉宽测量——超声波测距</h2>
+
+<p>GATE=1 时，定时器只在 INT 引脚为高时计数，测高电平宽度。</p>
+
+<pre><span class="n">TMOD</span> <span class="o">|=</span> <span class="m">0x08</span>;    <span class="cm">// T0_GATE = 1</span>
+<span class="n">T0x12</span> <span class="o">=</span> <span class="m">1</span>;       <span class="cm">// 1T 提高精度</span>
+<span class="n">TL0</span> <span class="o">=</span> <span class="m">0</span>; <span class="n">TH0</span> <span class="o">=</span> <span class="m">0</span>;
+<span class="k">while</span> (<span class="n">P32</span>);       <span class="cm">// 等待 INT0 为低</span>
+<span class="n">TR0</span> <span class="o">=</span> <span class="m">1</span>;          <span class="cm">// INT0 变高开始计数</span>
+<span class="cm">// INT0 变低时停止，TH0|TL0 即为高电平宽度</span></pre>
+
+<div class="tip-box">
+<strong>超声波 HC-SR04 使用：</strong>Trig 脚发 10us 高电平，Echo 脚返回高电平宽度即距离。<br>
+距离 (cm) = 高电平时间 (us) / 58 （约等于除以 58）
+</div>
+
+<!-- ========== 七 ========== -->
+<h2 id="s7">七、可编程时钟输出</h2>
+
+<p>定时器溢出时，指定引脚电平自动翻转，输出方波。可作简易 PWM 或蜂鸣器。</p>
+
+<table>
+<tr><th>定时器</th><th>输出引脚</th><th>使能位</th></tr>
+<tr><td>T0</td><td>P3.5</td><td>T0CLKO (INTCLKO.0)</td></tr>
+<tr><td>T1</td><td>P3.4</td><td>T1CLKO (INTCLKO.1)</td></tr>
+<tr><td>T2</td><td>P1.3</td><td>T2CLKO (INTCLKO.2)</td></tr>
+<tr><td>T3</td><td>P0.5</td><td>T3CLKO (T4T3M.0)</td></tr>
+<tr><td>T4</td><td>P0.7</td><td>T4CLKO (T4T3M.4)</td></tr>
+</table>
+
+<div class="formula">输出频率 = 溢出率 / 2</div>
+
+<!-- ========== 八 ========== -->
+<h2 id="s8">八、循迹小车应用指南</h2>
+
+<table>
+<tr><th>场景</th><th>推荐定时器</th><th>模式</th><th>说明</th></tr>
+<tr><td>系统心跳 1ms/10ms</td><td><span class="tag tag-blue">T0</span></td><td>定时 12T</td><td>主循环时间基准</td></tr>
+<tr><td>电机 PWM</td><td>T1 时钟输出 / 硬件 PWM</td><td>时钟输出</td><td>驱动电机速度</td></tr>
+<tr><td>编码器测速</td><td><span class="tag tag-blue">T3/T4</span></td><td>外部计数</td><td>计脉冲算速度</td></tr>
+<tr><td>超声波测距</td><td>T0 GATE 模式</td><td>脉宽测量</td><td>测 Echo 高电平</td></tr>
+<tr><td>舵机控制</td><td>T1</td><td>定时</td><td>20ms 周期+脉宽</td></tr>
+<tr><td>串口调试</td><td><span class="tag tag-orange">T2</span></td><td>波特率发生器</td><td>打印调试信息</td></tr>
+</table>
+
+<h3>典型小车 main 框架</h3>
+<pre><span class="kw">void</span> <span class="n">main</span>()
+{
+    <span class="n">EAXFR</span> <span class="o">=</span> <span class="m">1</span>; <span class="n">WTST</span> <span class="o">=</span> <span class="m">0</span>; <span class="n">CKCON</span> <span class="o">=</span> <span class="m">0</span>;
+    <span class="n">P0M0</span> <span class="o">=</span> <span class="m">0</span>; <span class="n">P0M1</span> <span class="o">=</span> <span class="m">0</span>; <span class="cm">/* ... 其他 IO 配置 */</span>
+
+    <span class="n">timer0_init</span>();     <span class="cm">// 系统心跳 1ms</span>
+    <span class="n">timer3_init</span>();     <span class="cm">// 编码器测速（外部计数）</span>
+    <span class="n">uart1_init</span>();      <span class="cm">// T2 做波特率发生器</span>
+
+    <span class="n">EA</span> <span class="o">=</span> <span class="m">1</span>;
+
+    <span class="k">while</span> (<span class="m">1</span>)
+    {
+        <span class="k">if</span> (<span class="n">sys_tick_1ms</span>)
+        {
+            <span class="n">sys_tick_1ms</span> <span class="o">=</span> <span class="m">0</span>;
+            <span class="n">sensor_read</span>();    <span class="cm">// 读循迹传感器</span>
+            <span class="n">pid_control</span>();    <span class="cm">// PID 计算</span>
+            <span class="n">motor_output</span>();   <span class="cm">// 输出</span>
+        }
+    }
+}</pre>
+
+<!-- ========== 九 ========== -->
+<h2 id="s9">九、寄存器速查</h2>
+
+<h3>TCON — 88H</h3>
+<table>
+<tr><th>位</th><th>名称</th><th>说明</th></tr>
+<tr><td>7</td><td>TF1</td><td>T1 溢出标志（硬件置位，中断响应后清 0）</td></tr>
+<tr><td>6</td><td>TR1</td><td>T1 运行控制（软件置位启动）</td></tr>
+<tr><td>5</td><td>TF0</td><td>T0 溢出标志</td></tr>
+<tr><td>4</td><td>TR0</td><td>T0 运行控制（软件置位启动）</td></tr>
+</table>
+
+<h3>TMOD — 89H</h3>
+<table>
+<tr><th>位</th><th>名称</th><th>说明</th></tr>
+<tr><td>7</td><td>T1_GATE</td><td>T1 门控（1=INT1 为高才计数）</td></tr>
+<tr><td>6</td><td>T1_C/T</td><td>T1 定时(0) / 计数(1)</td></tr>
+<tr><td>5:4</td><td>T1_M1, T1_M0</td><td>T1 模式选择</td></tr>
+<tr><td>3</td><td>T0_GATE</td><td>T0 门控（1=INT0 为高才计数）</td></tr>
+<tr><td>2</td><td>T0_C/T</td><td>T0 定时(0) / 计数(1)</td></tr>
+<tr><td>1:0</td><td>T0_M1, T0_M0</td><td>T0 模式选择</td></tr>
+</table>
+
+<h3>AUXR — 8EH</h3>
+<table>
+<tr><th>位</th><th>名称</th><th>说明</th></tr>
+<tr><td>7</td><td>T0x12</td><td>0=12T, 1=1T</td></tr>
+<tr><td>6</td><td>T1x12</td><td>0=12T, 1=1T</td></tr>
+<tr><td>4</td><td>T2R</td><td>T2 运行控制</td></tr>
+<tr><td>3</td><td>T2_C/T</td><td>T2 定时(0) / 计数(1)</td></tr>
+<tr><td>2</td><td>T2x12</td><td>0=12T, 1=1T</td></tr>
+</table>
+
+<h3>T4T3M — DDH</h3>
+<table>
+<tr><th>位</th><th>名称</th><th>说明</th></tr>
+<tr><td>7</td><td>T4R</td><td>T4 运行控制</td></tr>
+<tr><td>6</td><td>T4_C/T</td><td>T4 定时(0) / 计数(1)</td></tr>
+<tr><td>5</td><td>T4x12</td><td>0=12T, 1=1T</td></tr>
+<tr><td>4</td><td>T4CLKO</td><td>T4 时钟输出使能</td></tr>
+<tr><td>3</td><td>T3R</td><td>T3 运行控制</td></tr>
+<tr><td>2</td><td>T3_C/T</td><td>T3 定时(0) / 计数(1)</td></tr>
+<tr><td>1</td><td>T3x12</td><td>0=12T, 1=1T</td></tr>
+<tr><td>0</td><td>T3CLKO</td><td>T3 时钟输出使能</td></tr>
+</table>
+
+<!-- ========== 十 ========== -->
+<h2 id="s10">十、常见问题</h2>
+
+<table>
+<tr><th>#</th><th>问题</th><th>排查方向</th></tr>
+<tr><td>1</td><td>定时不准确？</td><td>检查主频、TMxPS 预分频、12T/1T 模式</td></tr>
+<tr><td>2</td><td>中断不触发？</td><td>检查 EA=1、对应 ETx=1、interrupt 号是否正确</td></tr>
+<tr><td>3</td><td>T3/T4 中断使能在哪？</td><td>在 IE2 寄存器，不是 IE 寄存器</td></tr>
+<tr><td>4</td><td>XFR 寄存器写不上？</td><td>必须先设 <code>EAXFR = 1</code></td></tr>
+<tr><td>5</td><td>模式 3 中断关不掉？</td><td>正常，只能重启芯片</td></tr>
+<tr><td>6</td><td>T2 怎么当波特率发生器？</td><td>设 <code>S1BRT=1</code>，T2 自由运行</td></tr>
+</table>
+
+<div class="tip-box">
+<strong>懒得算？</strong>用 STC-ISP 下载软件的「定时器计算器」工具，点几下自动生成代码。
+</div>
+
+</div>
+</body>
+</html>
